@@ -201,7 +201,10 @@ func handleGenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	pause(r.Context(), vary(14*time.Millisecond, 0.3))
+
 	if req.Prompt == "" && req.KeepAlive != nil && req.KeepAlive.Duration == 0 {
+		expireModel()
 		writeJSON(w, http.StatusOK, GenerateResponse{Model: req.Model, CreatedAt: time.Now().UTC(), Done: true, DoneReason: "unload"})
 		return
 	}
@@ -235,10 +238,16 @@ func handleGenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !useModel(r.Context(), req.KeepAlive) {
+		return
+	}
+	defer releaseModel()
+	loaded := time.Now()
+
 	if req.Prompt == "" {
 		writeJSON(w, http.StatusOK, GenerateResponse{Model: req.Model, CreatedAt: time.Now().UTC(), Done: true, DoneReason: "load"})
 		return
 	}
 
-	runModel(w, r, req, start)
+	runModel(w, r, req, start, loaded)
 }

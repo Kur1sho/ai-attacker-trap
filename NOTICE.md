@@ -1,6 +1,6 @@
 # Notices
 
-The decoy's model-name rules (`parseName`, `validPart`, `splitSource` and related functions in `decoy/names.go`) follow Ollama v0.40.19 (`types/model/name.go` and `internal/modelref/modelref.go`). The request types and checks in `decoy/generate.go` and the reply in `decoy/runner.go` follow Ollama v0.40.19 (`api/types.go`, `server/routes.go` and `llm/llama_server.go`).
+The decoy's model-name rules (`parseName`, `validPart`, `splitSource` and related functions in `decoy/names.go`) follow Ollama v0.40.19 (`types/model/name.go` and `internal/modelref/modelref.go`). The request types and checks in `decoy/generate.go`, the reply in `decoy/runner.go` and the loaded-model rules in `decoy/state.go` follow Ollama v0.40.19 (`api/types.go`, `server/routes.go`, `server/sched.go` and `llm/llama_server.go`).
 
 `decoy/tokenizer/encoder.json` and `decoy/tokenizer/vocab.bpe` are copied unchanged from Ollama v0.40.19 (`mlxrunner/tokenizer/testdata/llama3.2/`). They are the Llama 3.2 tokenizer's vocabulary and merge rules. Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.
 

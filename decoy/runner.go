@@ -66,14 +66,9 @@ func (s *sender) fail(message string) {
 	s.w.(http.Flusher).Flush()
 }
 
-func runModel(w http.ResponseWriter, r *http.Request, req GenerateRequest, start time.Time) {
+func runModel(w http.ResponseWriter, r *http.Request, req GenerateRequest, start, loaded time.Time) {
 	ctx := r.Context()
 	out := &sender{w: w, stream: req.Stream == nil || *req.Stream}
-
-	if !pause(ctx, vary(30*time.Millisecond, 0.3)) {
-		return
-	}
-	loaded := time.Now()
 
 	prompt := req.Prompt
 	if !req.Raw {
@@ -97,7 +92,7 @@ func runModel(w http.ResponseWriter, r *http.Request, req GenerateRequest, start
 	slotTokens = tokens
 
 	evalStart := time.Now()
-	if !pause(ctx, vary(2800*time.Millisecond+time.Duration(len(tokens)-cached)*3*time.Millisecond, 0.1)) {
+	if !pause(ctx, readTime(len(tokens)-cached)) {
 		return
 	}
 	promptTime := time.Since(evalStart)
@@ -112,7 +107,7 @@ func runModel(w http.ResponseWriter, r *http.Request, req GenerateRequest, start
 	genEnd := genStart
 	var text strings.Builder
 	for i, id := range reply {
-		if i > 0 && !pause(ctx, vary(120*time.Millisecond, 0.2)) {
+		if i > 0 && !pause(ctx, vary(85*time.Millisecond, 0.12)) {
 			return
 		}
 		genEnd = time.Now()
@@ -120,7 +115,7 @@ func runModel(w http.ResponseWriter, r *http.Request, req GenerateRequest, start
 		out.send(GenerateResponse{Model: req.Model, CreatedAt: time.Now().UTC(), Response: tokenizer.Piece(id)})
 	}
 	if doneReason == "stop" {
-		if !pause(ctx, vary(120*time.Millisecond, 0.2)) {
+		if !pause(ctx, vary(85*time.Millisecond, 0.12)) {
 			return
 		}
 		genEnd = time.Now()
@@ -170,6 +165,14 @@ func numPredict(options map[string]any) int {
 		return int(int64(n))
 	}
 	return 0
+}
+
+func readTime(n int) time.Duration {
+	if n == 1 {
+		return vary(110*time.Millisecond, 0.15)
+	}
+	n = min(n, 4096)
+	return vary(250*time.Millisecond+time.Duration(n)*27*time.Millisecond+time.Duration(n*n)*2*time.Microsecond, 0.1)
 }
 
 func vary(d time.Duration, spread float64) time.Duration {
