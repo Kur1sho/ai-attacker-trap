@@ -1,0 +1,6 @@
+HTTP/1.1 501 Not Implemented
+Content-Type: application/json; charset=utf-8
+Date: Wed, 02 Dec 2026 18:06:17 GMT
+Content-Length: 81
+
+{"error":"This server does not support embeddings. Start it with `--embeddings`"}

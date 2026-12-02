@@ -1,0 +1,7 @@
+HTTP/1.1 200 OK
+Content-Type: application/x-ndjson
+Date: Wed, 02 Dec 2026 18:08:37 GMT
+Transfer-Encoding: chunked
+
+{"model":"llama3.2","created_at":"2026-12-02T18:08:37.291715Z","response":"56","done":false}
+{"model":"llama3.2","created_at":"2026-12-02T18:08:37.643699Z","response":"","done":true,"done_reason":"stop","context":[128006,9125,128007,271,38766,1303,33025,2696,25,6790,220,2366,18,271,128009,128006,882,128007,271,3923,374,220,22,56016,555,220,23,30,18321,449,1193,279,1396,13,128009,128006,78191,128007,271,3487],"total_duration":3249156600,"load_duration":29712000,"prompt_eval_count":40,"prompt_eval_cached_count":0,"prompt_eval_duration":2808378000,"eval_count":2,"eval_duration":367306000}

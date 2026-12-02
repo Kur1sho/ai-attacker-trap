@@ -1,0 +1,6 @@
+HTTP/1.1 200 OK
+Content-Type: application/json; charset=utf-8
+Date: Wed, 02 Dec 2026 18:07:23 GMT
+Content-Length: 397
+
+{"models":[{"name":"llama3.2:latest","model":"llama3.2:latest","size":2567826307,"digest":"a80c4f17acd55265feec403c7aef86be0c25983ab279d83f3bcd3abbcb5b8b72","details":{"parent_model":"","format":"gguf","family":"llama","families":["llama"],"parameter_size":"3.2B","quantization_level":"Q4_K_M"},"expires_at":"2026-12-02T18:11:17.2865199Z","size_vram":0,"context_length":4096,"runner":"llamacpp"}]}
