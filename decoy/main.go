@@ -18,7 +18,7 @@ func main() {
 
 	http.HandleFunc("/api/status", allow("GET", notBuiltYet))
 	http.HandleFunc("/api/codex/{path...}", notBuiltYet)
-	http.HandleFunc("/api/pull", allow("POST", notBuiltYet))
+	http.HandleFunc("/api/pull", allow("POST", handlePull))
 	http.HandleFunc("/api/push", allow("POST", notBuiltYet))
 	http.HandleFunc("/api/delete", allow("DELETE", notBuiltYet))
 	http.HandleFunc("/api/me", allow("POST", notBuiltYet))

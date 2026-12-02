@@ -63,10 +63,11 @@ type modelName struct {
 	Namespace string
 	Model     string
 	Tag       string
+	Scheme    string
 }
 
 func parseName(s string) modelName {
-	n := modelName{Host: "registry.ollama.ai", Namespace: "library", Tag: "latest"}
+	n := modelName{Host: "registry.ollama.ai", Namespace: "library", Tag: "latest", Scheme: "https"}
 
 	if strings.LastIndex(s, ":") > strings.LastIndex(s, "/") {
 		s, n.Tag, _ = cutLast(s, ":")
@@ -86,7 +87,10 @@ func parseName(s string) modelName {
 	}
 	n.Namespace = namespace
 
-	if _, host, hasScheme := strings.Cut(s, "://"); hasScheme {
+	if scheme, host, hasScheme := strings.Cut(s, "://"); hasScheme {
+		if scheme != "" {
+			n.Scheme = scheme
+		}
 		s = host
 	}
 	if s != "" {
