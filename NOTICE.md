@@ -1,10 +1,15 @@
 # Notices
 
-The decoy's model-name rules (`parseName`, `validPart`, `splitSource` and related functions in `decoy/names.go`) follow Ollama v0.40.19 (`types/model/name.go` and `internal/modelref/modelref.go`).
+The decoy's model-name rules (`parseName`, `validPart`, `splitSource` and related functions in `decoy/names.go`) follow Ollama v0.40.19 (`types/model/name.go` and `internal/modelref/modelref.go`). The request types and checks in `decoy/generate.go` and the reply in `decoy/runner.go` follow Ollama v0.40.19 (`api/types.go`, `server/routes.go` and `llm/llama_server.go`).
 
-Ollama is licensed under the MIT License:
+`decoy/tokenizer/encoder.json` and `decoy/tokenizer/vocab.bpe` are copied unchanged from Ollama v0.40.19 (`mlxrunner/tokenizer/testdata/llama3.2/`). They are the Llama 3.2 tokenizer's vocabulary and merge rules. Llama 3.2 is licensed under the Llama 3.2 Community License, Copyright © Meta Platforms, Inc. All Rights Reserved.
+
+The word-splitting rules in `decoy/tokenizer/tokenizer.go` follow llama.cpp's Llama 3 pre-tokenizer (`unicode_regex_split_custom_llama3` in `src/unicode.cpp`). The slot and prompt cache rules in `decoy/promptcache.go` follow llama.cpp b12734 (`tools/server/server-slot-sched.cpp`), the version Ollama v0.40.19 runs.
+
+Ollama and llama.cpp are licensed under the MIT License:
 
 Copyright (c) Ollama
+Copyright (c) 2023-2026 The ggml authors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

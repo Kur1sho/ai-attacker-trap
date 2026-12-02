@@ -41,6 +41,8 @@ type GenerateResponse struct {
 	Response   string    `json:"response"`
 	Done       bool      `json:"done"`
 	DoneReason string    `json:"done_reason,omitempty"`
+	Context    []int     `json:"context,omitempty"`
+	Metrics
 }
 
 type Duration struct {
@@ -151,6 +153,7 @@ func checkOptions(options map[string]any) error {
 }
 
 func handleGenerate(w http.ResponseWriter, r *http.Request) {
+	start := time.Now()
 	var req GenerateRequest
 	body := struct {
 		*GenerateRequest
@@ -237,5 +240,5 @@ func handleGenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	notBuiltYet(w, r)
+	runModel(w, r, req, start)
 }
