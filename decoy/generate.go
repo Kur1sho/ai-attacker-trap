@@ -197,7 +197,7 @@ func handleGenerate(w http.ResponseWriter, r *http.Request) {
 		jsonError(w, http.StatusNotFound, fmt.Sprintf("model '%s' not found", req.Model))
 		return
 	case modelCloud:
-		notBuiltYet(w, r)
+		cloudUnauthorized(w, r)
 		return
 	}
 
