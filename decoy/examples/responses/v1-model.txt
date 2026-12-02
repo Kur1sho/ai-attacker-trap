@@ -1,0 +1,6 @@
+HTTP/1.1 200 OK
+Content-Type: application/json
+Date: Wed, 02 Dec 2026 20:40:51 GMT
+Content-Length: 77
+
+{"id":"llama3.2","object":"model","created":1796234714,"owned_by":"library"}

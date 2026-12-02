@@ -1,0 +1,7 @@
+HTTP/1.1 405 Method Not Allowed
+Allow: POST
+Content-Type: text/plain
+Date: Wed, 02 Dec 2026 20:10:43 GMT
+Content-Length: 22
+
+405 method not allowed
