@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Kur1sho/ai-attacker-trap/decoy/api"
 	"github.com/Kur1sho/ai-attacker-trap/decoy/tokenizer"
 )
 
@@ -66,7 +67,7 @@ func (s *sender) fail(message string) {
 	s.w.(http.Flusher).Flush()
 }
 
-func runModel(w http.ResponseWriter, r *http.Request, req GenerateRequest, start, loaded time.Time) {
+func runModel(w http.ResponseWriter, r *http.Request, req api.GenerateRequest, start, loaded time.Time) {
 	ctx := r.Context()
 	out := &sender{w: w, stream: req.Stream == nil || *req.Stream}
 

@@ -9,17 +9,9 @@ import (
 	"net/http"
 	"strings"
 	"time"
-)
 
-type PullRequest struct {
-	Model    string `json:"model"`
-	Runner   string `json:"runner,omitempty"`
-	Insecure bool   `json:"insecure,omitempty"`
-	Username string `json:"username"`
-	Password string `json:"password"`
-	Stream   *bool  `json:"stream,omitempty"`
-	Name     string `json:"name"`
-}
+	"github.com/Kur1sho/ai-attacker-trap/decoy/api"
+)
 
 type ProgressResponse struct {
 	Status    string `json:"status"`
@@ -38,7 +30,7 @@ var llamaLayers = []ProgressResponse{
 }
 
 func handlePull(w http.ResponseWriter, r *http.Request) {
-	var req PullRequest
+	var req api.PullRequest
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if errors.Is(err, io.EOF) {
 		jsonError(w, http.StatusBadRequest, "missing request body")

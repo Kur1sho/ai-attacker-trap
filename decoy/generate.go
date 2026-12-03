@@ -5,35 +5,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"math"
 	"net/http"
-	"reflect"
 	"time"
 
 	"github.com/Kur1sho/ai-attacker-trap/decoy/api"
 )
-
-type GenerateRequest struct {
-	Model           string          `json:"model"`
-	Runner          string          `json:"runner,omitempty"`
-	Prompt          string          `json:"prompt"`
-	Suffix          string          `json:"suffix"`
-	System          string          `json:"system"`
-	Template        string          `json:"template"`
-	Context         []int           `json:"context,omitempty"`
-	Stream          *bool           `json:"stream,omitempty"`
-	Raw             bool            `json:"raw,omitempty"`
-	Format          json.RawMessage `json:"format,omitempty"`
-	KeepAlive       *Duration       `json:"keep_alive,omitempty"`
-	Images          []api.ImageData `json:"images,omitempty"`
-	Options         map[string]any  `json:"options"`
-	Think           *ThinkValue     `json:"think,omitempty"`
-	Truncate        *bool           `json:"truncate,omitempty"`
-	Shift           *bool           `json:"shift,omitempty"`
-	DebugRenderOnly bool            `json:"_debug_render_only,omitempty"`
-	Logprobs        bool            `json:"logprobs,omitempty"`
-	TopLogprobs     int             `json:"top_logprobs,omitempty"`
-}
 
 type GenerateResponse struct {
 	Model      string    `json:"model"`
@@ -43,73 +19,6 @@ type GenerateResponse struct {
 	DoneReason string    `json:"done_reason,omitempty"`
 	Context    []int     `json:"context,omitempty"`
 	Metrics
-}
-
-type Duration struct {
-	time.Duration
-}
-
-func (d *Duration) UnmarshalJSON(b []byte) error {
-	var v any
-	if err := json.Unmarshal(b, &v); err != nil {
-		return err
-	}
-	d.Duration = 5 * time.Minute
-	switch t := v.(type) {
-	case float64:
-		if t < 0 {
-			d.Duration = time.Duration(math.MaxInt64)
-		} else {
-			d.Duration = time.Duration(t * float64(time.Second))
-		}
-	case string:
-		var err error
-		d.Duration, err = time.ParseDuration(t)
-		if err != nil {
-			return err
-		}
-		if d.Duration < 0 {
-			d.Duration = time.Duration(math.MaxInt64)
-		}
-	default:
-		return fmt.Errorf("Unsupported type: '%s'", reflect.TypeOf(v))
-	}
-	return nil
-}
-
-type ThinkValue struct {
-	Value any
-}
-
-func (t *ThinkValue) UnmarshalJSON(data []byte) error {
-	var value any
-	if err := json.Unmarshal(data, &value); err != nil {
-		return err
-	}
-	switch value.(type) {
-	case nil, bool, string:
-		t.Value = value
-		return nil
-	default:
-		return fmt.Errorf("think must be a boolean or string")
-	}
-}
-
-func (t *ThinkValue) value() any {
-	if t == nil {
-		return nil
-	}
-	return t.Value
-}
-
-func (t *ThinkValue) on() bool {
-	switch v := t.value().(type) {
-	case bool:
-		return v
-	case string:
-		return true
-	}
-	return false
 }
 
 var optionKinds = map[string]string{
@@ -154,9 +63,9 @@ func checkOptions(options map[string]any) error {
 
 func handleGenerate(w http.ResponseWriter, r *http.Request) {
 	start := time.Now()
-	var req GenerateRequest
+	var req api.GenerateRequest
 	body := struct {
-		*GenerateRequest
+		*api.GenerateRequest
 		Think json.RawMessage `json:"think"`
 	}{GenerateRequest: &req}
 	err := json.NewDecoder(r.Body).Decode(&body)
@@ -214,16 +123,12 @@ func handleGenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if level, isString := req.Think.value().(string); isString {
-		switch level {
-		case "low", "medium", "high", "max":
-		default:
-			jsonError(w, http.StatusBadRequest, fmt.Sprintf("invalid think value: %q (must be \"high\", \"medium\", \"low\", \"max\", true, or false)", level))
-			return
-		}
+	if err := api.ValidateLegacyThinking(req.Think); err != nil {
+		jsonError(w, http.StatusBadRequest, err.Error())
+		return
 	}
 
-	if req.Think.on() {
+	if req.Think.Bool() {
 		jsonError(w, http.StatusBadRequest, fmt.Sprintf("%q does not support thinking", req.Model))
 		return
 	}

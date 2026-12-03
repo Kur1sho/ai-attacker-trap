@@ -7,15 +7,12 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+
+	"github.com/Kur1sho/ai-attacker-trap/decoy/api"
 )
 
 //go:embed responses/show-llama3.2.json
 var showLlama []byte
-
-type ShowRequest struct {
-	Model string `json:"model"`
-	Name  string `json:"name"`
-}
 
 type v1Model struct {
 	ID      string `json:"id"`
@@ -25,7 +22,7 @@ type v1Model struct {
 }
 
 func handleShow(w http.ResponseWriter, r *http.Request) {
-	var req ShowRequest
+	var req api.ShowRequest
 	err := json.NewDecoder(r.Body).Decode(&req)
 	if errors.Is(err, io.EOF) {
 		jsonError(w, http.StatusBadRequest, "missing request body")

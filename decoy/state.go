@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"sync"
 	"time"
+
+	"github.com/Kur1sho/ai-attacker-trap/decoy/api"
 )
 
 var state struct {
@@ -18,7 +20,7 @@ var state struct {
 	timer     *time.Timer
 }
 
-func useModel(ctx context.Context, keepAlive *Duration) bool {
+func useModel(ctx context.Context, keepAlive *api.Duration) bool {
 	state.Lock()
 	for !state.ready {
 		if state.loading == nil {
