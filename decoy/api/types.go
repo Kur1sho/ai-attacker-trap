@@ -186,6 +186,13 @@ func (t ToolPropertiesMap) MarshalJSON() ([]byte, error) {
 	return json.Marshal(t.om)
 }
 
+func (t *ToolPropertiesMap) ToMap() map[string]ToolProperty {
+	if t == nil || t.om == nil {
+		return nil
+	}
+	return t.om.ToMap()
+}
+
 func (t *ToolPropertiesMap) UnmarshalJSON(data []byte) error {
 	t.om = newOrderedMap[string, ToolProperty]()
 	return json.Unmarshal(data, t.om)

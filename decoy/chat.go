@@ -95,11 +95,6 @@ func handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if len(req.Messages) > 0 && len(req.Tools) > 0 {
-		notBuiltYet(w, r)
-		return
-	}
-
 	if !useModel(r.Context(), req.KeepAlive) {
 		return
 	}
@@ -111,7 +106,7 @@ func handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	prompt, err := renderChat(req.Messages)
+	prompt, err := renderChat(req.Messages, req.Tools)
 	if err != nil {
 		jsonError(w, http.StatusInternalServerError, err.Error())
 		return

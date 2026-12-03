@@ -21,6 +21,48 @@ func parseTemplate() *template.Template {
 	return template.Must(template.New("").Option("missingkey=zero").Parse(show.Template))
 }
 
+type templateTools []templateTool
+
+func (t templateTools) String() string {
+	bts, _ := json.Marshal(t)
+	return string(bts)
+}
+
+type templateTool struct {
+	Type     string               `json:"type"`
+	Items    any                  `json:"items,omitempty"`
+	Function templateToolFunction `json:"function"`
+}
+
+func (t templateTool) String() string {
+	bts, _ := json.Marshal(t)
+	return string(bts)
+}
+
+type templateToolFunction struct {
+	Name        string                         `json:"name"`
+	Description string                         `json:"description"`
+	Parameters  templateToolFunctionParameters `json:"parameters"`
+}
+
+type templateToolFunctionParameters struct {
+	Type       string             `json:"type"`
+	Defs       any                `json:"$defs,omitempty"`
+	Items      any                `json:"items,omitempty"`
+	Required   []string           `json:"required,omitempty"`
+	Properties templateProperties `json:"properties"`
+}
+
+type templateProperties map[string]api.ToolProperty
+
+func (t templateProperties) String() string {
+	if t == nil {
+		return "{}"
+	}
+	bts, _ := json.Marshal(t)
+	return string(bts)
+}
+
 type templateArgs map[string]any
 
 func (t templateArgs) String() string {
@@ -52,12 +94,13 @@ type templateMessage struct {
 	ToolCallID string
 }
 
-func renderChat(msgs []api.Message) (string, error) {
+func renderChat(msgs []api.Message, tools api.Tools) (string, error) {
 	system, messages := collate(slices.Clone(msgs))
 	var b strings.Builder
 	err := llamaTemplate.Execute(&b, map[string]any{
 		"System":   system,
 		"Messages": convertMessages(messages),
+		"Tools":    convertTools(tools),
 		"Response": "",
 	})
 	return b.String(), err
@@ -77,6 +120,31 @@ func collate(msgs []api.Message) (string, []*api.Message) {
 		}
 	}
 	return strings.Join(system, "\n\n"), collated
+}
+
+func convertTools(tools api.Tools) templateTools {
+	if tools == nil {
+		return nil
+	}
+	result := make(templateTools, len(tools))
+	for i, tool := range tools {
+		result[i] = templateTool{
+			Type:  tool.Type,
+			Items: tool.Items,
+			Function: templateToolFunction{
+				Name:        tool.Function.Name,
+				Description: tool.Function.Description,
+				Parameters: templateToolFunctionParameters{
+					Type:       tool.Function.Parameters.Type,
+					Defs:       tool.Function.Parameters.Defs,
+					Items:      tool.Function.Parameters.Items,
+					Required:   tool.Function.Parameters.Required,
+					Properties: templateProperties(tool.Function.Parameters.Properties.ToMap()),
+				},
+			},
+		}
+	}
+	return result
 }
 
 func convertMessages(messages []*api.Message) []*templateMessage {
