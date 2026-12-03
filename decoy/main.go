@@ -32,7 +32,7 @@ func main() {
 	http.HandleFunc("/api/experimental/web_search", allow("POST", notBuiltYet))
 	http.HandleFunc("/api/experimental/web_fetch", allow("POST", notBuiltYet))
 	http.HandleFunc("/api/experimental/model-recommendations", allow("GET", notBuiltYet))
-	http.HandleFunc("/api/chat", allow("POST", notBuiltYet))
+	http.HandleFunc("/api/chat", allow("POST", handleChat))
 	http.HandleFunc("/api/embed", allow("POST", notBuiltYet))
 	http.HandleFunc("/api/embeddings", allow("POST", notBuiltYet))
 	http.HandleFunc("/v1/systemone", allow("POST", notBuiltYet))
