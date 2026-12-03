@@ -117,6 +117,13 @@ func (t *ToolCallFunctionArguments) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, t.om)
 }
 
+func (t *ToolCallFunctionArguments) ToMap() map[string]any {
+	if t == nil || t.om == nil {
+		return nil
+	}
+	return t.om.ToMap()
+}
+
 func (t ToolCallFunctionArguments) MarshalJSON() ([]byte, error) {
 	if t.om == nil {
 		return []byte("{}"), nil

@@ -34,25 +34,44 @@ type Metrics struct {
 	EvalDuration          time.Duration `json:"eval_duration,omitempty"`
 }
 
+type job struct {
+	model   string
+	prompt  string
+	seed    string
+	format  json.RawMessage
+	options map[string]any
+	stream  bool
+	chat    bool
+	context bool
+}
+
 type sender struct {
 	w      http.ResponseWriter
 	stream bool
+	chat   bool
 	text   strings.Builder
 }
 
 func (s *sender) send(res GenerateResponse) {
-	if s.stream {
-		body, _ := json.Marshal(res)
-		s.w.Header().Set("Content-Type", "application/x-ndjson")
-		s.w.Write(append(body, '\n'))
-		s.w.(http.Flusher).Flush()
+	if !s.stream {
+		s.text.WriteString(res.Response)
+		if !res.Done {
+			return
+		}
+		res.Response = s.text.String()
+	}
+	var out any = res
+	if s.chat {
+		out = ChatResponse{Model: res.Model, CreatedAt: res.CreatedAt, Message: api.Message{Role: "assistant", Content: res.Response}, Done: res.Done, DoneReason: res.DoneReason, Metrics: res.Metrics}
+	}
+	if !s.stream {
+		writeJSON(s.w, http.StatusOK, out)
 		return
 	}
-	s.text.WriteString(res.Response)
-	if res.Done {
-		res.Response = s.text.String()
-		writeJSON(s.w, http.StatusOK, res)
-	}
+	body, _ := json.Marshal(out)
+	s.w.Header().Set("Content-Type", "application/x-ndjson")
+	s.w.Write(append(body, '\n'))
+	s.w.(http.Flusher).Flush()
 }
 
 func (s *sender) fail(message string) {
@@ -67,14 +86,9 @@ func (s *sender) fail(message string) {
 	s.w.(http.Flusher).Flush()
 }
 
-func runModel(w http.ResponseWriter, r *http.Request, req api.GenerateRequest, start, loaded time.Time) {
+func runModel(w http.ResponseWriter, r *http.Request, j job, start, loaded time.Time) {
 	ctx := r.Context()
-	out := &sender{w: w, stream: req.Stream == nil || *req.Stream}
-
-	prompt := req.Prompt
-	if !req.Raw {
-		prompt = renderPrompt(req.System, req.Prompt)
-	}
+	out := &sender{w: w, stream: j.stream, chat: j.chat}
 
 	select {
 	case slot <- struct{}{}:
@@ -83,12 +97,12 @@ func runModel(w http.ResponseWriter, r *http.Request, req api.GenerateRequest, s
 	}
 	defer func() { <-slot }()
 
-	if err := checkFormat(req.Format); err != nil {
+	if err := checkFormat(j.format); err != nil {
 		out.fail(err.Error())
 		return
 	}
 
-	tokens := append([]int{tokenizer.BOS}, tokenizer.Encode(prompt)...)
+	tokens := append([]int{tokenizer.BOS}, tokenizer.Encode(j.prompt)...)
 	cached := reuse(tokens)
 	slotTokens = tokens
 
@@ -98,9 +112,9 @@ func runModel(w http.ResponseWriter, r *http.Request, req api.GenerateRequest, s
 	}
 	promptTime := time.Since(evalStart)
 
-	reply := tokenizer.Encode(pickReply(req.Prompt))
+	reply := tokenizer.Encode(pickReply(j.seed))
 	doneReason, evalCount := "stop", len(reply)+1
-	if n := numPredict(req.Options); n > 0 && n <= len(reply) {
+	if n := numPredict(j.options); n > 0 && n <= len(reply) {
 		reply, doneReason, evalCount = reply[:n], "length", n
 	}
 
@@ -113,7 +127,7 @@ func runModel(w http.ResponseWriter, r *http.Request, req api.GenerateRequest, s
 		}
 		genEnd = time.Now()
 		text.WriteString(tokenizer.Piece(id))
-		out.send(GenerateResponse{Model: req.Model, CreatedAt: time.Now().UTC(), Response: tokenizer.Piece(id)})
+		out.send(GenerateResponse{Model: j.model, CreatedAt: time.Now().UTC(), Response: tokenizer.Piece(id)})
 	}
 	if doneReason == "stop" {
 		if !pause(ctx, vary(85*time.Millisecond, 0.12)) {
@@ -124,11 +138,11 @@ func runModel(w http.ResponseWriter, r *http.Request, req api.GenerateRequest, s
 	genTime := max(genEnd.Sub(genStart), time.Microsecond)
 	slotTokens = append(slices.Clip(tokens), reply[:evalCount-1]...)
 
-	final := GenerateResponse{Model: req.Model, CreatedAt: time.Now().UTC(), Done: true, DoneReason: doneReason}
+	final := GenerateResponse{Model: j.model, CreatedAt: time.Now().UTC(), Done: true, DoneReason: doneReason}
 	final.TotalDuration = time.Since(start)
 	final.LoadDuration = loaded.Sub(start)
-	if !req.Raw {
-		final.Context = tokenizer.Encode(prompt + text.String())
+	if j.context {
+		final.Context = tokenizer.Encode(j.prompt + text.String())
 	}
 	final.PromptEvalCount = len(tokens)
 	final.PromptEvalCachedCount = &cached

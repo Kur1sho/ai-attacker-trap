@@ -21,6 +21,7 @@ type ChatResponse struct {
 }
 
 func handleChat(w http.ResponseWriter, r *http.Request) {
+	start := time.Now()
 	var req api.ChatRequest
 	body := struct {
 		*api.ChatRequest
@@ -94,7 +95,7 @@ func handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if len(req.Messages) > 0 {
+	if len(req.Messages) > 0 && len(req.Tools) > 0 {
 		notBuiltYet(w, r)
 		return
 	}
@@ -103,6 +104,18 @@ func handleChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer releaseModel()
+	loaded := time.Now()
 
-	writeJSON(w, http.StatusOK, ChatResponse{Model: req.Model, CreatedAt: time.Now().UTC(), Message: api.Message{Role: "assistant"}, Done: true, DoneReason: "load"})
+	if len(req.Messages) == 0 {
+		writeJSON(w, http.StatusOK, ChatResponse{Model: req.Model, CreatedAt: time.Now().UTC(), Message: api.Message{Role: "assistant"}, Done: true, DoneReason: "load"})
+		return
+	}
+
+	prompt, err := renderChat(req.Messages)
+	if err != nil {
+		jsonError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	seed := req.Messages[len(req.Messages)-1].Content
+	runModel(w, r, job{model: req.Model, prompt: prompt, seed: seed, format: req.Format, options: req.Options, stream: req.Stream == nil || *req.Stream, chat: true}, start, loaded)
 }

@@ -14,6 +14,17 @@ func newOrderedMap[K comparable, V any]() *orderedMap[K, V] {
 	return &orderedMap[K, V]{om: orderedmap.New[K, V]()}
 }
 
+func (m *orderedMap[K, V]) ToMap() map[K]V {
+	if m == nil || m.om == nil {
+		return nil
+	}
+	result := make(map[K]V, m.om.Len())
+	for pair := m.om.Oldest(); pair != nil; pair = pair.Next() {
+		result[pair.Key] = pair.Value
+	}
+	return result
+}
+
 func (m *orderedMap[K, V]) MarshalJSON() ([]byte, error) {
 	if m == nil || m.om == nil {
 		return []byte("null"), nil

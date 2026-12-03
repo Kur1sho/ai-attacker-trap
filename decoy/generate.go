@@ -154,5 +154,9 @@ func handleGenerate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	runModel(w, r, req, start, loaded)
+	prompt := req.Prompt
+	if !req.Raw {
+		prompt = renderPrompt(req.System, req.Prompt)
+	}
+	runModel(w, r, job{model: req.Model, prompt: prompt, seed: req.Prompt, format: req.Format, options: req.Options, stream: req.Stream == nil || *req.Stream, context: !req.Raw}, start, loaded)
 }
